@@ -1,2 +1,6 @@
-# notification-service-hse
-Notification service architecture and requirements
+# Сервис уведомлений
+
+Внутренний сервис отправляет пользователям push, SMS и email по запросам продуктовых систем.
+
+- [Требования и расчёт нагрузки](docs/1-requirements.md)
+- [Архитектура, контракты и SLO](docs/2-architecture.md)

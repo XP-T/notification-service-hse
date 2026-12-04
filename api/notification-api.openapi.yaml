@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: notification-api
+  version: 1.0.0
+  description: >
+    Внутренний HTTP API сервиса уведомлений. gateway публикует эти же маршруты,
+    проверяет mTLS-сертификат и перезаписывает внутренние X-Sender-Id,
+    X-Principal-Role и X-Received-At. notification-api доверяет этим заголовкам
+    только от gateway. Оператор указывает senderId для чтения; обычный
+    отправитель читает только данные своего senderId.
+servers:
+  - url: https://notifications.internal.example
+paths:
+  /v1/notifications:
+    post:
+      operationId: createNotification
+      summary: Принять уведомление для асинхронной отправки
+      x-scenarios: [S1, S2, S3]
+      x-idempotency: senderId и Idempotency-Key, 7 суток
+      x-retryable-errors: ["429", "503"]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/InternalSenderId'
+        - $ref: '#/components/parameters/InternalPrincipalRole'
+        - name: X-Received-At
+          in: header
+          required: false
+          description: Внутренний заголовок; gateway ставит время приёма и перезаписывает значение клиента
+          schema: {type: string, format: date-time}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNotificationRequest'
+      responses:
+        '202':
+          description: Запрос и задание на отправку сохранены; повтор вернёт тот же ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '400': {description: Неверный канал, адрес или тело}
+        '401': {description: Отправитель не аутентифицирован}
+        '403': {description: Отправитель не имеет доступа}
+        '409': {description: Ключ идемпотентности использован с другим телом}
+        '429': {description: Ограничение входного трафика; повтор с тем же ключом}
+        '503': {description: Хранилище недоступно; повтор с тем же ключом}
+  /v1/notifications/{notificationId}:
+    get:
+      operationId: getNotification
+      summary: Получить статус своего уведомления
+      x-scenarios: [S4]
+      x-idempotency: естественная, только чтение
+      x-retryable-errors: ["503"]
+      parameters:
+        - $ref: '#/components/parameters/InternalSenderId'
+        - $ref: '#/components/parameters/InternalPrincipalRole'
+        - name: notificationId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: senderId
+          in: query
+          required: false
+          description: Оператор указывает отправителя; обычный отправитель берётся из его сервисной идентичности
+          schema: {type: string, maxLength: 128}
+      responses:
+        '200':
+          description: Статус найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '400': {description: Некорректный ID}
+        '401': {description: Отправитель не аутентифицирован}
+        '403': {description: Нет доступа к уведомлению}
+        '404': {description: Уведомление не найдено или срок хранения истёк}
+        '503': {description: Хранилище недоступно}
+components:
+  parameters:
+    InternalSenderId:
+      name: X-Sender-Id
+      in: header
+      required: false
+      description: Внутренний заголовок; gateway перезаписывает значение клиента
+      schema: {type: string, maxLength: 128}
+    InternalPrincipalRole:
+      name: X-Principal-Role
+      in: header
+      required: false
+      description: Внутренний заголовок; gateway перезаписывает значение клиента
+      schema: {type: string, enum: [sender, operator]}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, format: uuid}
+      description: Уникален в пределах одного senderId
+  schemas:
+    CreateNotificationRequest:
+      type: object
+      additionalProperties: false
+      required: [recipientId, channel, destination, body]
+      properties:
+        recipientId: {type: string, minLength: 1, maxLength: 128}
+        channel: {type: string, enum: [push, sms, email]}
+        destination: {type: string, minLength: 1, maxLength: 256}
+        body: {type: string, minLength: 1, maxLength: 1024}
+    Notification:
+      type: object
+      required: [notificationId, status, createdAt]
+      properties:
+        notificationId: {type: string, format: uuid}
+        status:
+          type: string
+          enum: [accepted, retrying, accepted_by_provider, failed]
+        createdAt: {type: string, format: date-time}
+        providerAcceptedAt: {type: string, format: date-time, nullable: true}
+        errorCode: {type: string, nullable: true}
