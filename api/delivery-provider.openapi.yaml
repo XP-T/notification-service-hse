@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: delivery-provider
+  version: 1.0.0
+  description: Внешний агрегатор принимает push, SMS и email через единый API.
+servers:
+  - url: https://provider.example
+paths:
+  /v1/deliveries:
+    post:
+      operationId: submitDelivery
+      summary: Передать сообщение выбранному каналу
+      x-scenarios: [S1, S2, S3]
+      x-idempotency: notificationId и Idempotency-Key, дедупликация 24 часа
+      x-retryable-errors: ["429", "503", "504"]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Тот же notificationId при каждой попытке
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryRequest'
+      responses:
+        '202':
+          description: Провайдер принял сообщение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAccepted'
+        '400': {description: Неверный формат запроса, повтор не нужен}
+        '409': {description: Тот же ключ с другим телом, повтор не нужен}
+        '422': {description: Адрес доставки отклонён, повтор не нужен}
+        '429': {description: Квота канала исчерпана, повтор после Retry-After}
+        '503': {description: Временная ошибка провайдера}
+        '504': {description: Таймаут; повтор безопасен только в пределах окна дедупликации}
+components:
+  schemas:
+    DeliveryRequest:
+      type: object
+      additionalProperties: false
+      required: [notificationId, channel, destination, body]
+      properties:
+        notificationId: {type: string, format: uuid}
+        channel: {type: string, enum: [push, sms, email]}
+        destination: {type: string, minLength: 1, maxLength: 256}
+        body: {type: string, minLength: 1, maxLength: 1024}
+    DeliveryAccepted:
+      type: object
+      required: [providerMessageId, acceptedAt]
+      properties:
+        providerMessageId: {type: string}
+        acceptedAt: {type: string, format: date-time}
