@@ -1,0 +1,9 @@
+output "project_id" { value = var.project_id }
+output "primary_pool" { value = var.primary_pool }
+output "backup_pool" { value = local.is_prod ? var.backup_pool : null }
+output "primary_cluster_id" { value = selectel_mks_cluster_v1.primary.id }
+output "backup_cluster_id" { value = try(selectel_mks_cluster_v1.backup[0].id, null) }
+output "primary_ingress_ip" { value = selectel_vpc_floatingip_v2.primary_gateway.floating_ip_address }
+output "backup_ingress_ip" { value = try(selectel_vpc_floatingip_v2.backup_gateway[0].floating_ip_address, null) }
+output "primary_db_connections" { value = selectel_dbaas_postgresql_datastore_v1.primary.connections }
+output "backup_db_connections" { value = try(selectel_dbaas_postgresql_datastore_v1.backup[0].connections, null) }

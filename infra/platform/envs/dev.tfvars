@@ -1,0 +1,7 @@
+account_id             = "ACCOUNT_ID"
+service_user           = "SERVICE_USER"
+auth_pool              = "ru-9"
+environment            = "dev"
+state_bucket           = "notifications-hse-state"
+infra_state_key        = "notification-service/dev/infra.tfstate"
+monitoring_values_file = "monitoring-values-dev.yaml"

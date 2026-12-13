@@ -1,0 +1,8 @@
+replicaCount: 1
+host: dev.notifications.example.com
+hpa:
+  enabled: false
+pdb:
+  enabled: false
+topologySpread:
+  enabled: false
