@@ -1,0 +1,28 @@
+image:
+  repository: registry.example.com/notifications/notification-api
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+replicaCount: 1
+host: dev.notifications.example.com
+tlsSecretName: notifications-tls
+database:
+  host: db.notifications.internal
+  name: notifications
+  existingSecret: notification-db
+resources:
+  requests:
+    cpu: "2"
+    memory: 2Gi
+  limits:
+    cpu: "3"
+    memory: 3Gi
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 1
+  cpuUtilization: 70
+pdb:
+  enabled: false
+  minAvailable: 1
+topologySpread:
+  enabled: false

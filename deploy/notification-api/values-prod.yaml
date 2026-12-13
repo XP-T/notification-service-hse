@@ -1,0 +1,12 @@
+replicaCount: 15
+host: notifications.example.com
+hpa:
+  enabled: true
+  minReplicas: 15
+  maxReplicas: 18
+  cpuUtilization: 70
+pdb:
+  enabled: true
+  minAvailable: 10
+topologySpread:
+  enabled: true

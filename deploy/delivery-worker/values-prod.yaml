@@ -1,0 +1,6 @@
+replicaCount: 39
+pdb:
+  enabled: true
+  minAvailable: 26
+topologySpread:
+  enabled: true

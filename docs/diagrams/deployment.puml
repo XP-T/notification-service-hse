@@ -1,0 +1,60 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Deployment>
+LAYOUT_TOP_DOWN()
+
+title Сервис уведомлений: развёртывание prod
+
+Person(sender, "Система-отправитель", "Создаёт уведомления и читает статусы")
+System_Ext(provider, "Агрегатор доставки", "Принимает push, SMS и email")
+
+Deployment_Node(cloud, "Selectel, Россия", "Облачная платформа") {
+  Deployment_Node(primary, "Москва, пул ru-6", "Основной регион, зоны ru-6a/b/c") {
+    Deployment_Node(lb1, "Балансировщик", "Selectel Load Balancer") {
+      Container(entry1, "Публичный IP", "HTTPS", "Приём запросов")
+    }
+    Deployment_Node(k8s1, "Managed Kubernetes", "12 нод: по 4 в каждой зоне") {
+      Container(gw1, "Istio gateway × 2", "Envoy", "Вход в кластер")
+      Container(api1, "notification-api × 15..18", "Go + istio-proxy", "Приём и чтение")
+      Container(worker1, "delivery-worker × 39", "Go + istio-proxy", "Обработка заданий")
+      Container(platform1, "istiod × 2, Prometheus × 2", "Helm", "Сетка и метрики")
+    }
+    Deployment_Node(sql1, "Managed Databases", "PostgreSQL 16, 3 ноды в разных зонах") {
+      ContainerDb(db1, "notifications", "PostgreSQL", "Уведомления и delivery_jobs")
+    }
+  }
+  Deployment_Node(backup, "Санкт-Петербург, пул ru-9", "Резервный регион, зона ru-9a") {
+    Deployment_Node(lb2, "Резервный балансировщик", "Selectel Load Balancer") {
+      Container(entry2, "Резервный IP", "HTTPS", "Включается через DNS")
+    }
+    Deployment_Node(k8s2, "Managed Kubernetes", "12 нод, тёплый резерв") {
+      Container(gw2, "Istio gateway × 2", "Envoy", "Готов к переключению")
+      Container(api2, "notification-api × 15", "Go + istio-proxy", "Без внешнего трафика")
+      Container(worker2, "delivery-worker × 0", "Go + istio-proxy", "Старт после переключения БД")
+      Container(platform2, "istiod × 2, Prometheus × 2", "Helm", "Сетка и метрики")
+    }
+    Deployment_Node(sql2, "Managed Databases", "PostgreSQL 16, 2 ноды") {
+      ContainerDb(db2, "notifications DR", "PostgreSQL", "Логическая подписка")
+    }
+  }
+  Deployment_Node(net, "Global Router", "Приватная связь регионов") {
+    Container(route, "Маршрутизация", "L3", "Репликация и DR")
+  }
+}
+
+Rel(sender, entry1, "HTTPS")
+Rel(entry1, gw1, "443/TCP")
+Rel(gw1, api1, "HTTP через Istio")
+Rel(api1, db1, "SQL")
+Rel(worker1, db1, "SQL")
+Rel(worker1, provider, "HTTPS")
+Rel(db1, route, "Публикация")
+Rel(route, db2, "Асинхронная репликация")
+Rel(sender, entry2, "После смены DNS")
+Rel(entry2, gw2, "443/TCP")
+Rel(gw2, api2, "HTTP через Istio")
+Rel(api2, db2, "SQL после переключения")
+Rel(worker2, db2, "SQL после запуска")
+Rel(worker2, provider, "HTTPS после запуска")
+
+@enduml

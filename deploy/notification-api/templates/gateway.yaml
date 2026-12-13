@@ -1,0 +1,41 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: notifications
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - {{ .Values.host | quote }}
+      tls:
+        httpsRedirect: true
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      hosts:
+        - {{ .Values.host | quote }}
+      tls:
+        mode: MUTUAL
+        credentialName: {{ .Values.tlsSecretName | quote }}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: notifications
+spec:
+  hosts:
+    - {{ .Values.host | quote }}
+  gateways:
+    - notifications
+  http:
+    - route:
+        - destination:
+            host: notification-api.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 8080

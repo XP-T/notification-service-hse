@@ -1,0 +1,14 @@
+account_id     = "ACCOUNT_ID"
+project_id     = "PROJECT_UUID"
+service_user   = "SERVICE_USER"
+environment    = "dev"
+primary_pool   = "ru-9"
+primary_zones  = ["ru-9a"]
+backup_pool    = "ru-6"
+backup_zone    = "ru-6b"
+nodes_per_zone = 1
+node_cpus      = 8
+node_ram_mb    = 32768
+db_vcpus       = 2
+db_ram_mb      = 4096
+db_disk_gb     = 32
