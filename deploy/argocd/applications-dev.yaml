@@ -1,0 +1,66 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: notification-api-dev
+  namespace: argocd
+spec:
+  project: notifications-apps
+  source:
+    repoURL: https://github.com/XP-T/notification-service-hse.git
+    targetRevision: main
+    path: deploy/notification-api
+    helm:
+      valueFiles: [values-dev.yaml]
+  destination:
+    server: https://dev-k8s.example.com
+    namespace: notifications
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: delivery-worker-dev
+  namespace: argocd
+spec:
+  project: notifications-apps
+  source:
+    repoURL: https://github.com/XP-T/notification-service-hse.git
+    targetRevision: main
+    path: deploy/delivery-worker
+    helm:
+      valueFiles: [values-dev.yaml]
+  destination:
+    server: https://dev-k8s.example.com
+    namespace: notifications
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: notifications-monitoring-dev
+  namespace: argocd
+spec:
+  project: notifications-observability
+  source:
+    repoURL: https://github.com/XP-T/notification-service-hse.git
+    targetRevision: main
+    path: monitoring
+    directory:
+      recurse: true
+  destination:
+    server: https://dev-k8s.example.com
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
