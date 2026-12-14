@@ -1,0 +1,27 @@
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: notifications-scenario
+  namespace: istio-ingress
+spec:
+  selector:
+    matchLabels:
+      istio: ingressgateway
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        - match:
+            metric: REQUEST_COUNT
+            mode: CLIENT_AND_SERVER
+          tagOverrides:
+            scenario:
+              operation: UPSERT
+              value: "request.method == 'GET' && request.url_path.matches('^/v1/notifications/[^/]+$') ? 'status' : 'other'"
+        - match:
+            metric: REQUEST_DURATION
+            mode: CLIENT_AND_SERVER
+          tagOverrides:
+            scenario:
+              operation: UPSERT
+              value: "request.method == 'GET' && request.url_path.matches('^/v1/notifications/[^/]+$') ? 'status' : 'other'"
