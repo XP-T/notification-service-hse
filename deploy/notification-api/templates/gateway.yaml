@@ -34,7 +34,30 @@ spec:
   gateways:
     - notifications
   http:
-    - route:
+    - name: status-get
+      match:
+        - uri:
+            regex: "^/v1/notifications/[^/]+$"
+          method:
+            exact: GET
+      timeout: 300ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: notification-api.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 8080
+    - name: create-post
+      match:
+        - uri:
+            exact: /v1/notifications
+          method:
+            exact: POST
+      timeout: 500ms
+      retries:
+        attempts: 0
+      route:
         - destination:
             host: notification-api.{{ .Release.Namespace }}.svc.cluster.local
             port:

@@ -1,0 +1,35 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: notification-api
+  namespace: monitoring
+  labels:
+    monitoring: notifications
+spec:
+  namespaceSelector:
+    matchNames: [notifications]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notification-api
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: delivery-worker
+  namespace: monitoring
+  labels:
+    monitoring: notifications
+spec:
+  namespaceSelector:
+    matchNames: [notifications]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: delivery-worker
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

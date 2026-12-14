@@ -1,0 +1,53 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: notification-api-proxy
+  namespace: monitoring
+  labels:
+    monitoring: notifications
+spec:
+  namespaceSelector:
+    matchNames: [notifications]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notification-api
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: delivery-worker-proxy
+  namespace: monitoring
+  labels:
+    monitoring: notifications
+spec:
+  namespaceSelector:
+    matchNames: [notifications]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: delivery-worker
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: notifications-gateway
+  namespace: monitoring
+  labels:
+    monitoring: notifications
+spec:
+  namespaceSelector:
+    matchNames: [istio-ingress]
+  selector:
+    matchLabels:
+      istio: ingressgateway
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 15s
