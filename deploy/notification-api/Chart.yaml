@@ -1,0 +1,5 @@
+apiVersion: v2
+name: notification-api
+description: HTTP API for notifications
+version: 0.1.0
+appVersion: "1.0.0"

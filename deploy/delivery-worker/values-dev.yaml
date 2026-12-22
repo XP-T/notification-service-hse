@@ -1,0 +1,5 @@
+replicaCount: 1
+pdb:
+  enabled: false
+topologySpread:
+  enabled: false

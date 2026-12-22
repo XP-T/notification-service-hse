@@ -4,3 +4,4 @@
 
 - [Требования и расчёт нагрузки](docs/1-requirements.md)
 - [Архитектура, контракты и SLO](docs/2-architecture.md)
+- [Платформа и развёртывание](docs/3-platform.md)

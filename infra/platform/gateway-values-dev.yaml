@@ -1,0 +1,16 @@
+replicaCount: 1
+autoscaling:
+  enabled: false
+labels:
+  istio: ingressgateway
+service:
+  type: LoadBalancer
+  annotations:
+    loadbalancer.openstack.org/keep-floatingip: "true"
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
