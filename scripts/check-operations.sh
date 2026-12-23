@@ -24,4 +24,11 @@ ruby -ryaml -e '
 ' monitoring/rules/status-slo.yaml "$TMP/prometheus-rules.yaml"
 "$PROMTOOL_BIN" check rules "$TMP/prometheus-rules.yaml"
 
+ruby -ryaml -e '
+  test = YAML.load_file(ARGV[0])
+  test["rule_files"] = [ARGV[1]]
+  File.write(ARGV[2], test.to_yaml)
+' monitoring/tests/status-latency.yaml "$TMP/prometheus-rules.yaml" "$TMP/status-latency-test.yaml"
+"$PROMTOOL_BIN" test rules "$TMP/status-latency-test.yaml"
+
 echo 'All operations checks passed.'
