@@ -33,6 +33,21 @@ prometheus:
     replicas: 1
     retention: 1d
     serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector:
+      matchLabels:
+        monitoring: notifications
+    serviceMonitorNamespaceSelector:
+      matchNames: [monitoring]
+    podMonitorSelector:
+      matchLabels:
+        monitoring: notifications
+    podMonitorNamespaceSelector:
+      matchNames: [monitoring]
+    ruleSelector:
+      matchLabels:
+        monitoring: notifications
+    ruleNamespaceSelector:
+      matchNames: [monitoring]
     resources:
       requests:
         cpu: 400m

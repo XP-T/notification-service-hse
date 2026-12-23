@@ -1,0 +1,35 @@
+evaluation_interval: 1m
+tests:
+  - name: 30% slow status responses
+    interval: 1m
+    input_series:
+      - series: 'istio_request_duration_milliseconds_count{namespace="istio-ingress",reporter="source",scenario="status",response_code="200"}'
+        values: '0+10x65'
+      - series: 'istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="status",response_code="200",le="250.0"}'
+        values: '0+7x65'
+    promql_expr_test:
+      - expr: notifications:status_latency_bad_ratio30d
+        eval_time: 1h
+        exp_samples:
+          - labels: 'notifications:status_latency_bad_ratio30d'
+            value: 0.3
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: NotificationsStatusLatencyBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: 'Статус уведомления: быстро расходуется бюджет задержки'
+              description: 'Доля GET статуса дольше 250 мс превысила 14,4 бюджета одновременно за 1 час и 5 минут.'
+  - name: 10% slow status responses
+    interval: 1m
+    input_series:
+      - series: 'istio_request_duration_milliseconds_count{namespace="istio-ingress",reporter="source",scenario="status",response_code="200"}'
+        values: '0+10x10'
+      - series: 'istio_request_duration_milliseconds_bucket{namespace="istio-ingress",reporter="source",scenario="status",response_code="200",le="250.0"}'
+        values: '0+9x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: NotificationsStatusLatencyBurn
+        exp_alerts: []
